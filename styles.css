@@ -1074,3 +1074,39 @@ button:active:not(:disabled) {
 .back-item .item-image {
 	color: var(--primary);
 }
+
+.stock-level {
+	font-size: 2.5rem;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.stock-level.low {
+	color: var(--danger);
+}
+
+.stock-level-empty {
+	font-size: 1.1rem;
+}
+
+.stock-actions {
+	margin-top: 12px;
+}
+
+.stock-actions button {
+	min-height: 52px;
+}
+
+.stock-panel {
+	margin-top: 12px;
+}
+
+.stock-input {
+	width: 110px;
+	font-size: 1.3rem;
+}
+
+.history-row {
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border);
+}

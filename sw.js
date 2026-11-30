@@ -51,6 +51,7 @@ const FILES = [
 	'./src/ui/stockBadge.js',
 	'./src/ui/expenseTabs.js',
 	'./src/ui/inventory.js',
+	'./src/ui/stockActions.js',
 ];
 
 self.addEventListener('install', event => {
