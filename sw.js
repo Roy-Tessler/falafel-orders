@@ -27,6 +27,7 @@ const FILES = [
 	'./src/logic/payments.js',
 	'./src/logic/customers.js',
 	'./src/logic/names.js',
+	'./src/logic/stock.js',
 	'./src/ui/draft.js',
 	'./src/ui/paymentChoice.js',
 	'./src/ui/customerPicker.js',
