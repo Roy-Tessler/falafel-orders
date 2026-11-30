@@ -1,8 +1,8 @@
-import { DEFAULT_MENU } from './logic/model.js';
+import { DEFAULT_MENU, convertDrinkGroup } from './logic/model.js';
 import { upgradeOrder } from './logic/payments.js';
 
 const DB_NAME = 'falafel-orders';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const EXPENSE_CATEGORIES_KEY = 'expenseCategories';
 
 function promisify(request) {
@@ -39,6 +39,17 @@ function upgradePayments(tx) {
 	};
 }
 
+function convertMenuToDrinkGroup(tx) {
+	const menu = tx.objectStore('menu');
+	const getRequest = menu.getAll();
+	getRequest.onsuccess = () => {
+		const items = getRequest.result;
+		convertDrinkGroup(items, () => crypto.randomUUID())
+			.filter(item => !items.includes(item))
+			.forEach(item => menu.put(item));
+	};
+}
+
 function upgrade(request, oldVersion) {
 	if (oldVersion < 1) {
 		createStores(request.result);
@@ -47,6 +58,12 @@ function upgrade(request, oldVersion) {
 	}
 	if (oldVersion < 3) {
 		request.result.createObjectStore('expenses', { keyPath: 'id' });
+	}
+	if (oldVersion < 4) {
+		request.result.createObjectStore('stockEvents', { keyPath: 'id' }).createIndex('itemId', 'itemId');
+		if (oldVersion > 0) {
+			convertMenuToDrinkGroup(request.transaction);
+		}
 	}
 }
 
@@ -124,6 +141,20 @@ class Store {
 		return this.setMeta(EXPENSE_CATEGORIES_KEY, categories);
 	}
 
+	async getStockEvents() {
+		return this.getAll('stockEvents');
+	}
+
+	async saveStockEvent(event) {
+		return this.put('stockEvents', event);
+	}
+
+	async deleteStockEvent(id) {
+		const tx = this.m_db.transaction('stockEvents', 'readwrite');
+		tx.objectStore('stockEvents').delete(id);
+		return done(tx);
+	}
+
 	async getMeta(key) {
 		const row = await promisify(this.m_db.transaction('meta').objectStore('meta').get(key));
 		return row ? row.value : undefined;
@@ -134,18 +165,21 @@ class Store {
 	}
 
 	async replaceAll(data) {
-		const tx = this.m_db.transaction(['menu', 'orders', 'expenses'], 'readwrite');
+		const tx = this.m_db.transaction(['menu', 'orders', 'expenses', 'stockEvents'], 'readwrite');
 		const menu = tx.objectStore('menu');
 		const orders = tx.objectStore('orders');
 		const expenses = tx.objectStore('expenses');
+		const stockEvents = tx.objectStore('stockEvents');
 		const finished = done(tx);
 		try {
 			menu.clear();
 			orders.clear();
 			expenses.clear();
+			stockEvents.clear();
 			data.menu.forEach(item => menu.put(item));
 			data.orders.forEach(order => orders.put(order));
 			data.expenses.forEach(expense => expenses.put(expense));
+			(data.stockEvents || []).forEach(event => stockEvents.put(event));
 		} catch (error) {
 			tx.abort();
 			await finished.catch(() => {});
@@ -159,10 +193,9 @@ class Store {
 		if (menu.length > 0) {
 			return;
 		}
+		const items = DEFAULT_MENU.map((item, position) => ({ id: crypto.randomUUID(), name: item.name, price: item.price, image: item.image, position, active: true }));
 		const tx = this.m_db.transaction('menu', 'readwrite');
-		DEFAULT_MENU.forEach((item, position) => {
-			tx.objectStore('menu').put({ id: crypto.randomUUID(), name: item.name, price: item.price, image: item.image, position, active: true });
-		});
+		convertDrinkGroup(items, () => crypto.randomUUID()).forEach(item => tx.objectStore('menu').put(item));
 		await done(tx);
 	}
 }
