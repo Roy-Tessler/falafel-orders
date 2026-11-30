@@ -100,7 +100,9 @@ nav a.nav-home .nav-icon {
 }
 
 .badge {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	min-width: 20px;
 	height: 20px;
 	margin-inline-start: 6px;
@@ -110,7 +112,7 @@ nav a.nav-home .nav-icon {
 	color: #fff;
 	font-size: 13px;
 	font-weight: 700;
-	line-height: 20px;
+	line-height: 1;
 	text-align: center;
 }
 
