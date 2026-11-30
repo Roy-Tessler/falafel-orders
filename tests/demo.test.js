@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateDemoOrders, generateDemoExpenses, seededRandom } from '../src/logic/demo.js';
+import { generateDemoOrders, generateDemoExpenses, generateDemoStockEvents, seededRandom } from '../src/logic/demo.js';
+import { convertDrinkGroup } from '../src/logic/model.js';
+import { lowCount, stockOverview } from '../src/logic/stock.js';
 import { validateExpense, unsplitAmount } from '../src/logic/expenses.js';
 import { validateOrder, eveningKey, orderTotal } from '../src/logic/model.js';
 import { paymentStatus, paidBy, validatePayments } from '../src/logic/payments.js';
@@ -83,4 +85,29 @@ test('demo expenses leave a profit', () => {
 	const income = generateDemoOrders(MENU, NOW, random).reduce((sum, o) => sum + orderTotal(o.lines), 0);
 	const spent = generateDemoExpenses(NOW, random).reduce((sum, e) => sum + e.total, 0);
 	assert.ok(spent > income * 0.2 && spent < income * 0.7, `${spent} of ${income}`);
+});
+
+const DRINK_MENU = () => convertDrinkGroup([{ id: 'd', name: 'פחית שתייה', price: 10, position: 0, active: true }], (() => { let n = 0; return () => `i${++n}`; })());
+
+test('generateDemoStockEvents counts every tracked item before the first demo evening', () => {
+	const menu = DRINK_MENU();
+	const now = new Date(2026, 10, 30, 20);
+	const events = generateDemoStockEvents(menu, now, seededRandom(1));
+	const tracked = menu.filter(i => i.tracked);
+	assert.deepEqual([...new Set(events.filter(e => e.type === 'count').map(e => e.itemId))].sort(), tracked.map(i => i.id).sort());
+	const orders = generateDemoOrders(menu, now, seededRandom(1));
+	const firstOrder = orders.map(o => o.createdAt).sort()[0];
+	assert.ok(events.every(e => e.type !== 'count' || e.at < firstOrder));
+});
+
+test('generateDemoStockEvents leaves at least one drink low with the demo orders', () => {
+	const menu = DRINK_MENU();
+	const now = new Date(2026, 10, 30, 20);
+	for (let seed = 1; seed <= 50; seed++) {
+		const orders = generateDemoOrders(menu, now, seededRandom(seed));
+		const events = generateDemoStockEvents(menu, now, seededRandom(seed), orders);
+		const levels = stockOverview(menu, events, orders).map(row => row.level);
+		assert.ok(lowCount(menu, events, orders) >= 1, `seed ${seed}`);
+		assert.ok(levels.every(level => level >= 0), `seed ${seed}`);
+	}
 });

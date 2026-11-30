@@ -1,5 +1,6 @@
 import { eveningKey, orderTotal, sellableItems } from './model.js';
 import { METHOD } from './payments.js';
+import { STOCK_TYPE, stockEvent, trackedItems } from './stock.js';
 
 const PAST_EVENINGS = 8;
 const DEMO_WEEKDAYS = [1, 3];
@@ -17,6 +18,8 @@ const OTHER_ITEM_CHANCE = 0.2;
 const SMALL_ITEM_PRICE = 5;
 const CUSTOMER_NAMES = ['איציק הרוש', 'שלומית הרוש', 'ארז הרוש', 'תמר הרוש', 'דפנה זק', 'תום זק', 'אסיה זק', 'אודם זק', 'אלנה טסלר', 'רועי טסלר', 'יהלי טסלר', "ג'ייסון טסלר", 'שגיא טסלר', 'נעמה גרופר', 'מוטי בוארון', 'שגיא מיימון', 'אסתר הרוש', 'מרלה'];
 const NOTES = ['בלי חריף', 'בלי טחינה', 'הרבה סלט', 'חריף בצד'];
+const COUNT_HOURS_BEFORE_OPEN = 1;
+const COUNT_RANGE = [48, 96];
 const RECEIPT_HOUR = 10;
 const RECEIPTS = [
 	{ shop: 'מאפיית השכונה', every: 1, lines: [['פיתות', 70, 130]] },
@@ -153,11 +156,33 @@ export function generateDemoExpenses(now, random) {
 }
 
 export function generateDemoOrders(menu, now, random) {
-	const active = sellableItems(menu);
+	const active = sellableItems(menu).sort((a, b) => a.position - b.position);
 	const days = pastEvenings(now);
 	const past = days.flatMap((day, index) => {
 		const chance = index === days.length - 1 ? UNPAID_CHANCE.lastEvening : UNPAID_CHANCE.older;
 		return eveningOrders(active, day, chance, now, random);
 	});
 	return [...past, ...todayOrders(active, now, random)];
+}
+
+function unitsOrdered(itemId, orders) {
+	return orders.flatMap(order => order.lines).filter(line => line.itemId === itemId).reduce((sum, line) => sum + line.qty, 0);
+}
+
+function openingCount(item, index, orders, random) {
+	const spare = index === 0 ? amountBetween(1, item.lowAt, random) : amountBetween(COUNT_RANGE[0], COUNT_RANGE[1], random);
+	return unitsOrdered(item.id, orders) + spare;
+}
+
+export function generateDemoStockEvents(menu, now, random, orders = [], newId = () => crypto.randomUUID()) {
+	const evenings = pastEvenings(now);
+	const countAt = new Date(evenings[0].getTime() + (OPEN_MINUTES - COUNT_HOURS_BEFORE_OPEN * 60) * MINUTE_MS);
+	const deliveryAt = new Date(evenings[Math.floor(evenings.length / 2)].getTime() + OPEN_MINUTES * MINUTE_MS);
+	return trackedItems(menu).flatMap((item, index) => {
+		const events = [stockEvent(item.id, STOCK_TYPE.COUNT, openingCount(item, index, orders, random), countAt, newId)];
+		if (index % 2 === 1) {
+			events.push(stockEvent(item.id, STOCK_TYPE.DELIVERY, item.boxSize, deliveryAt, newId));
+		}
+		return events;
+	});
 }
