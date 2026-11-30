@@ -1,6 +1,6 @@
 import { EXPENSE_CATEGORIES, categoryList, withCategory, MAX_CATEGORY_LENGTH, validateExpense, unsplitAmount, expensesTotal, shopSuggestions, newestExpenseFirst } from '../logic/expenses.js';
 import { expenseTabs } from './expenseTabs.js';
-import { loadLowCount } from './stockBadge.js';
+import { loadLowCountSafe } from './stockBadge.js';
 import { eveningKey } from '../logic/model.js';
 import { h, icon, setChildren, formatMoney, formatShortDate, confirmPanel, showToast, reveal, SAVE_FAILED } from '../dom.js';
 
@@ -220,7 +220,7 @@ async function renderNew(store) {
 			}
 		});
 		view.element.append(saveButton);
-		section.replaceChildren(expenseTabs('expenses', await loadLowCount(store)), h('h1', {}, 'הוצאות'), view.element, receiptList(expenses));
+		section.replaceChildren(expenseTabs('expenses', await loadLowCountSafe(store)), h('h1', {}, 'הוצאות'), view.element, receiptList(expenses));
 	}
 	await fill();
 	return section;

@@ -10,6 +10,13 @@ export async function loadLowCount(store) {
 	return lowCount(menu, events, orders);
 }
 
+export function loadLowCountSafe(store) {
+	return loadLowCount(store).catch(error => {
+		console.error(error);
+		return 0;
+	});
+}
+
 export async function refreshStockBadge(store) {
 	const count = await loadLowCount(store);
 	const link = document.querySelector('nav a[href="#/expenses"]');
