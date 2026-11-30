@@ -11,7 +11,7 @@ This change does two things:
 1. When the operator taps the drink button on the order screen, the four drinks appear. One tap adds the chosen drink to the order.
 2. A new inventory screen shows how many units of each tracked item are left. Every order takes its items out of stock. If an item gets low, a red badge appears on the tab.
 
-Only drinks are tracked now. The design must let any menu item be tracked later, without a new data model.
+Drinks and hot dogs are tracked now. The operator added hot dogs on 2026-11-30. The design must let any menu item be tracked later, without a new data model.
 
 ## Goals
 
@@ -68,7 +68,7 @@ The operator picked the stock log. The reason: if the operator fixes a mistaken 
 
 ### Stock tracking
 
-- Tracking is a setting on a normal menu item, not on a group. A tracked item has a low level and a box size. The four drinks start as tracked, with a low level of 12 and a box size of 24.
+- Tracking is a setting on a normal menu item, not on a group. A tracked item has a low level and a box size. The four drinks and the active item "נקניקיה בלחמניה" start as tracked, with a low level of 12 and a box size of 24. A package of hot dogs also holds 24. The upgrade, a fresh install, and the import of an old backup all turn this tracking on. If the item already has a tracking choice, the upgrade keeps it.
 - A stock event has an item ID, a time, a type, and a whole number of units. The type is `count` (the shelf has this many now) or `delivery` (this many arrived).
 - The current level of an item is calculated like this. Take the last `count` event. Add every `delivery` after it. Subtract the quantity on every order line for this item in orders created after it. If there is no `count` event, start from 0 at the first event of the item. Orders before the first event do not count.
 - A tracked item with no stock events shows "עוד לא נספר" (not counted yet) instead of a number. It does not count toward the badge. Builder's call: right after the upgrade, all four drinks have no events, and a badge of 4 before the first count would be noise.

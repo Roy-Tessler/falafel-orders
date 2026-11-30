@@ -1,4 +1,4 @@
-import { DEFAULT_MENU, convertDrinkGroup } from './logic/model.js';
+import { DEFAULT_MENU, upgradeMenu } from './logic/model.js';
 import { upgradeOrder } from './logic/payments.js';
 
 const DB_NAME = 'falafel-orders';
@@ -39,12 +39,12 @@ function upgradePayments(tx) {
 	};
 }
 
-function convertMenuToDrinkGroup(tx) {
+function upgradeStoredMenu(tx) {
 	const menu = tx.objectStore('menu');
 	const getRequest = menu.getAll();
 	getRequest.onsuccess = () => {
 		const items = getRequest.result;
-		convertDrinkGroup(items, () => crypto.randomUUID())
+		upgradeMenu(items, () => crypto.randomUUID())
 			.filter(item => !items.includes(item))
 			.forEach(item => menu.put(item));
 	};
@@ -62,7 +62,7 @@ function upgrade(request, oldVersion) {
 	if (oldVersion < 4) {
 		request.result.createObjectStore('stockEvents', { keyPath: 'id' }).createIndex('itemId', 'itemId');
 		if (oldVersion > 0) {
-			convertMenuToDrinkGroup(request.transaction);
+			upgradeStoredMenu(request.transaction);
 		}
 	}
 }
@@ -195,7 +195,7 @@ class Store {
 		}
 		const items = DEFAULT_MENU.map((item, position) => ({ id: crypto.randomUUID(), name: item.name, price: item.price, image: item.image, position, active: true }));
 		const tx = this.m_db.transaction('menu', 'readwrite');
-		convertDrinkGroup(items, () => crypto.randomUUID()).forEach(item => tx.objectStore('menu').put(item));
+		upgradeMenu(items, () => crypto.randomUUID()).forEach(item => tx.objectStore('menu').put(item));
 		await done(tx);
 	}
 }

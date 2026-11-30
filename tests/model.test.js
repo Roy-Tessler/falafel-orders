@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
 	DEFAULT_MENU, BUNDLED_IMAGES, customItem, isCustomLine, eveningKey, addItem, changeQty, orderTotal,
 	validateOrder, createOrder, validateMenuItem, isValidImage, orderSummary, removeLine,
-	DRINKS, convertDrinkGroup, groupItems, topLevelItems, sellableItems, isGroup,
+	DRINKS, convertDrinkGroup, upgradeMenu, groupItems, topLevelItems, sellableItems, isGroup,
 } from '../src/logic/model.js';
 
 test('DEFAULT_MENU has the real menu', () => {
@@ -175,6 +175,26 @@ test('convertDrinkGroup adds a new group at the end when no active drink item ex
 test('convertDrinkGroup leaves a menu that already has a group unchanged', () => {
 	const once = convertDrinkGroup(base, NEXT_IDS());
 	assert.deepEqual(convertDrinkGroup(once, NEXT_IDS()), once);
+});
+
+const HOT_DOG = { id: 'h', name: 'נקניקיה בלחמניה', price: 15, position: 2, active: true };
+
+test('upgradeMenu converts the drinks and tracks the active hot dog item', () => {
+	const menu = upgradeMenu([...base, HOT_DOG], NEXT_IDS());
+	assert.equal(menu.find(i => i.id === 'd').kind, 'group');
+	assert.deepEqual(menu.find(i => i.id === 'h'), { ...HOT_DOG, tracked: true, lowAt: 12, boxSize: 24 });
+	assert.equal(HOT_DOG.tracked, undefined);
+	assert.equal(menu.find(i => i.id === 'a'), base[0]);
+});
+
+test('upgradeMenu keeps a hot dog tracking choice that already exists', () => {
+	const off = { ...HOT_DOG, tracked: false, lowAt: 5, boxSize: 8 };
+	assert.equal(upgradeMenu([...base, off], NEXT_IDS()).find(i => i.id === 'h'), off);
+});
+
+test('upgradeMenu leaves a removed hot dog item untracked', () => {
+	const removed = { ...HOT_DOG, active: false };
+	assert.equal(upgradeMenu([...base, removed], NEXT_IDS()).find(i => i.id === 'h'), removed);
 });
 
 test('topLevelItems and sellableItems', () => {

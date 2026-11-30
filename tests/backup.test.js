@@ -134,6 +134,13 @@ test('a version 3 backup gets the drink group and no stock events', () => {
 	assert.deepEqual(data.stockEvents, []);
 });
 
+test('a version 3 backup gets hot dog tracking', () => {
+	const old = JSON.stringify({ app: 'falafel-orders', version: 3, menu: [{ id: 'h', name: 'נקניקיה בלחמניה', price: 15, position: 0, active: true }], orders: [], expenses: [] });
+	let n = 0;
+	const hotDog = parseBackup(old, () => `n${++n}`).menu.find(i => i.id === 'h');
+	assert.deepEqual([hotDog.tracked, hotDog.lowAt, hotDog.boxSize], [true, 12, 24]);
+});
+
 const BAD_V4_MENU = [
 	['a non-text groupId', { ...childItem, groupId: 5 }],
 	['a non-boolean tracked', { ...childItem, tracked: 'yes' }],

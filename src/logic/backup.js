@@ -1,4 +1,4 @@
-import { orderTotal, isValidImage, isGroup, convertDrinkGroup } from './model.js';
+import { orderTotal, isValidImage, isGroup, upgradeMenu } from './model.js';
 import { STOCK_TYPE } from './stock.js';
 import { METHOD_LABELS, isMethod, remainingAmount, upgradeOrder } from './payments.js';
 import { validateExpense } from './expenses.js';
@@ -141,7 +141,7 @@ export function parseBackup(text, newId = () => crypto.randomUUID()) {
 	if (!valid) {
 		throw new BackupError();
 	}
-	const menu = data.version >= 4 ? data.menu : convertDrinkGroup(data.menu, newId);
+	const menu = data.version >= 4 ? data.menu : upgradeMenu(data.menu, newId);
 	return { menu, orders, expenses, stockEvents };
 }
 
