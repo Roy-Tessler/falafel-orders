@@ -63,7 +63,8 @@ export async function render(store) {
 	async function fill() {
 		section.replaceChildren(...screenBody(await loadData(store), actions));
 	}
-	async function change(write, message) {
+	let busy = false;
+	async function save(write, message) {
 		try {
 			await write();
 		} catch (error) {
@@ -74,6 +75,17 @@ export async function render(store) {
 		await fill();
 		showToast(message);
 		await refreshStockBadge(store).catch(error => console.error(error));
+	}
+	async function change(write, message) {
+		if (busy) {
+			return;
+		}
+		busy = true;
+		try {
+			await save(write, message);
+		} finally {
+			busy = false;
+		}
 	}
 	const actions = {
 		addEvent: (item, type, units) => change(() => store.saveStockEvent(stockEvent(item.id, type, units, new Date(), () => crypto.randomUUID())), 'נשמר'),
