@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { refreshStockBadge } from './ui/stockBadge.js';
 
 const ROUTES = [
 	{ pattern: /^\/$/, module: './ui/home.js', keys: [] },
@@ -11,6 +12,7 @@ const ROUTES = [
 	{ pattern: /^\/stats\/(\d{4}-\d{2}-\d{2}|[a-z-]+)$/, module: './ui/stats.js', keys: ['date'] },
 	{ pattern: /^\/expenses$/, module: './ui/expenses.js', keys: [] },
 	{ pattern: /^\/expenses\/([^/]+)$/, module: './ui/expenses.js', keys: ['id'] },
+	{ pattern: /^\/inventory$/, module: './ui/inventory.js', keys: [] },
 	{ pattern: /^\/backup$/, module: './ui/backup.js', keys: [] },
 	{ pattern: /^\/demo$/, module: './ui/demo.js', keys: [] },
 ];
@@ -38,7 +40,7 @@ async function loadScreen(modulePath) {
 	}
 }
 
-const NAV_PARENTS = [['/menu', '/backup']];
+const NAV_PARENTS = [['/menu', '/backup'], ['/inventory', '/expenses']];
 
 function markActiveLink(path) {
 	const parent = NAV_PARENTS.find(([prefix]) => path.startsWith(prefix));
@@ -66,6 +68,7 @@ export function startRouter(store, root) {
 		}
 		root.replaceChildren(view);
 		markActiveLink(path);
+		refreshStockBadge(store).catch(error => console.error(error));
 		window.scrollTo(0, 0);
 	}
 	window.addEventListener('hashchange', show);

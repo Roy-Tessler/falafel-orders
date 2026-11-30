@@ -48,6 +48,9 @@ const FILES = [
 	'./src/ui/backup.js',
 	'./src/logic/expenses.js',
 	'./src/ui/expenses.js',
+	'./src/ui/stockBadge.js',
+	'./src/ui/expenseTabs.js',
+	'./src/ui/inventory.js',
 ];
 
 self.addEventListener('install', event => {
