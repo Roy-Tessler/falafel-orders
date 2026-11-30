@@ -20,6 +20,12 @@ test('backup round-trips', () => {
 	assert.deepEqual(parseBackup(toBackupJson(data, new Date())), data);
 });
 
+test('backup json writes an empty stockEvents list when none is given', () => {
+	const parsed = JSON.parse(toBackupJson({ menu: [], orders: [], expenses: [] }, new Date()));
+	assert.deepEqual(parsed.stockEvents, []);
+	assert.deepEqual(parseBackup(JSON.stringify(parsed)).stockEvents, []);
+});
+
 test('backup json carries app, version, and exportedAt', () => {
 	const now = new Date('2026-11-06T20:00:00Z');
 	const parsed = JSON.parse(toBackupJson({ menu: [], orders: [], expenses: [] }, now));
@@ -37,6 +43,7 @@ const BAD = [
 	'{"app":"falafel-orders","version":3,"menu":[],"orders":[]}',
 	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[],"stockEvents":[{"id":"s","itemId":"m","type":"other","units":1,"at":"2026-11-30T10:00:00.000Z"}]}',
 	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[],"stockEvents":[{"id":"s","itemId":"m","type":"count","units":-1,"at":"2026-11-30T10:00:00.000Z"}]}',
+	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[]}',
 	'{"app":"falafel-orders","version":1,"menu":{},"orders":[]}',
 	'{"app":"falafel-orders","version":1,"menu":[],"orders":[{"id":"x"}]}',
 	'{"app":"falafel-orders","version":2,"menu":[],"orders":[{"id":"x","eveningDate":"2026-11-06","createdAt":"2026-11-06T18:00:00.000Z","customerName":"x","lines":[],"payments":[{"method":"card","amount":1,"at":"x"}]}]}',

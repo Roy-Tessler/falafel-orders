@@ -27,7 +27,7 @@ export function toBackupJson(data, now) {
 		menu: data.menu,
 		orders: data.orders,
 		expenses: data.expenses,
-		stockEvents: data.stockEvents,
+		stockEvents: data.stockEvents ?? [],
 	});
 }
 
