@@ -3,8 +3,9 @@ import { h, confirmPanel, showToast } from '../dom.js';
 
 async function replaceData(store, makeData, message) {
 	const menu = await store.getMenu();
+	const stockEvents = await store.getStockEvents();
 	try {
-		await store.replaceAll({ menu, ...makeData(menu) });
+		await store.replaceAll({ menu, stockEvents, ...makeData(menu) });
 	} catch (error) {
 		console.error(error);
 		showToast('הפעולה נכשלה', true);
