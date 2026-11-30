@@ -2,6 +2,8 @@ import { validateMenuItem, BUNDLED_IMAGES, STOCK_DEFAULTS, isGroup, topLevelItem
 import { h, setChildren, confirmPanel, showToast, SAVE_FAILED } from '../dom.js';
 import { photoToDataUrl } from '../photo.js';
 
+const GROUP_REMOVE_NOTE = ' הפריטים בקבוצה ייעלמו ממסך ההזמנה וממסך המלאי.';
+
 function parsePrice(text) {
 	const trimmed = text.trim();
 	return trimmed === '' ? NaN : Number(trimmed);
@@ -142,7 +144,7 @@ function editableRow(store, item, actions) {
 			h('button', { class: 'small', 'aria-label': 'הזז למעלה', onclick: actions.up }, '▲'),
 			h('button', { class: 'small', 'aria-label': 'הזז למטה', onclick: actions.down }, '▼'),
 			h('button', { class: 'small danger', onclick: () => row.append(confirmPanel(
-				`להסיר את ${item.name || 'הפריט'} מהתפריט? הזמנות קודמות לא ישתנו.`, 'כן, להסיר', actions.remove)) }, 'הסר'),
+				`להסיר את ${item.name || 'הפריט'} מהתפריט? הזמנות קודמות לא ישתנו.${group ? GROUP_REMOVE_NOTE : ''}`, 'כן, להסיר', actions.remove)) }, 'הסר'),
 		),
 		group ? null : trackingToggle(store, item, errorBox),
 		item.name ? imageControl(store, item) : null,
