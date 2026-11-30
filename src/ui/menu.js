@@ -191,7 +191,7 @@ async function setActive(ctx, item, active) {
 }
 
 function addItem(ctx, groupId) {
-	const siblings = groupId ? groupItems(ctx.menu, groupId) : topLevelItems(ctx.menu);
+	const siblings = ctx.menu.filter(i => i.groupId === groupId);
 	const position = siblings.reduce((max, i) => Math.max(max, i.position), -1) + 1;
 	const item = { id: crypto.randomUUID(), name: '', price: 0, position, active: true };
 	if (groupId) {
