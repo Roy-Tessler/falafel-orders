@@ -360,6 +360,15 @@ th, td {
 	grid-area: price;
 }
 
+.item-button .item-name:last-child {
+	grid-row: 1 / 3;
+	align-self: center;
+}
+
+.item-button .item-image {
+	align-self: center;
+}
+
 .item-price {
 	color: var(--muted);
 	font-size: 1rem;
