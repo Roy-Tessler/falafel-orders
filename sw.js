@@ -1,4 +1,4 @@
-const CACHE = 'falafel-v37';
+const CACHE = 'falafel-v38';
 const FILES = [
 	'./',
 	'./index.html',

@@ -2,7 +2,7 @@ import { DEFAULT_MENU, upgradeMenu } from './logic/model.js';
 import { upgradeOrder } from './logic/payments.js';
 
 const DB_NAME = 'falafel-orders';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const EXPENSE_CATEGORIES_KEY = 'expenseCategories';
 
 function promisify(request) {
@@ -61,9 +61,9 @@ function upgrade(request, oldVersion) {
 	}
 	if (oldVersion < 4) {
 		request.result.createObjectStore('stockEvents', { keyPath: 'id' }).createIndex('itemId', 'itemId');
-		if (oldVersion > 0) {
-			upgradeStoredMenu(request.transaction);
-		}
+	}
+	if (oldVersion > 0 && oldVersion < 5) {
+		upgradeStoredMenu(request.transaction);
 	}
 }
 

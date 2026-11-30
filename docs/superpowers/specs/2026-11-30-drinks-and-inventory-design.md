@@ -104,6 +104,7 @@ The operator picked the stock log. The reason: if the operator fixes a mistaken 
 ### Data and upgrade
 
 - The database version goes from 3 to 4. Version 4 adds a `stockEvents` store, keyed by ID, with an index on `itemId`.
+- Version 5 runs the menu upgrade again for databases at version 1 to 4. A test browser had upgraded to version 4 before hot dogs and fries were added, so the menu upgrade must run once more there. The menu upgrade only adds what is missing and keeps every existing tracking choice, so the second run is safe.
 - The upgrade runs once on the tablet. It finds the active menu item "פחית שתייה". It turns that item into the drink group, keeping its ID, name, picture, and position. Then it adds the four drink items to the group, as tracked items.
 - If no active item is named "פחית שתייה", the upgrade adds a new drink group at the end of the menu. This covers an item that the operator renamed or removed. A removed item stays in the store with `active: false`, and the upgrade does not change it. Builder's call: a hidden group would hide the drinks too.
 - Old orders keep their "פחית שתייה" lines with the old name and price. Statistics show them as before.
