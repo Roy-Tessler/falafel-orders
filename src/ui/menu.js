@@ -1,4 +1,4 @@
-import { validateMenuItem, BUNDLED_IMAGES } from '../logic/model.js';
+import { validateMenuItem, BUNDLED_IMAGES, STOCK_DEFAULTS, isGroup, topLevelItems, groupItems } from '../logic/model.js';
 import { h, setChildren, confirmPanel, showToast, SAVE_FAILED } from '../dom.js';
 import { photoToDataUrl } from '../photo.js';
 
@@ -66,13 +66,42 @@ function imageControl(store, item) {
 	return box;
 }
 
+function trackingToggle(store, item, errorBox) {
+	async function change(tracked) {
+		const candidate = { ...item, tracked };
+		if (tracked) {
+			candidate.lowAt = item.lowAt ?? STOCK_DEFAULTS.lowAt;
+			candidate.boxSize = item.boxSize ?? STOCK_DEFAULTS.boxSize;
+		}
+		try {
+			await store.saveMenuItem(candidate);
+		} catch (error) {
+			console.error(error);
+			errorBox.replaceChildren(h('div', {}, SAVE_FAILED));
+			return false;
+		}
+		Object.assign(item, candidate);
+		return true;
+	}
+	const input = h('input', { type: 'checkbox', checked: item.tracked === true, onchange: async e => {
+		if (!await change(e.target.checked)) {
+			e.target.checked = item.tracked === true;
+		}
+	} });
+	return h('label', { class: 'toggle' }, input, 'מעקב מלאי');
+}
+
 function editableRow(store, item, actions) {
 	const errorBox = h('div', { class: 'error' });
+	const group = isGroup(item);
 	const nameInput = h('input', { value: item.name, placeholder: 'שם הפריט', 'aria-label': 'שם הפריט' });
-	const priceInput = h('input', { value: String(item.price), inputmode: 'numeric', class: 'price-input', 'aria-label': 'מחיר' });
+	const priceInput = group ? null : h('input', { value: String(item.price), inputmode: 'numeric', class: 'price-input', 'aria-label': 'מחיר' });
 
 	async function save() {
-		const candidate = { ...item, name: nameInput.value.trim(), price: parsePrice(priceInput.value) };
+		const candidate = { ...item, name: nameInput.value.trim() };
+		if (!group) {
+			candidate.price = parsePrice(priceInput.value);
+		}
 		const errors = validateMenuItem(candidate);
 		errorBox.replaceChildren(...errors.map(message => h('div', {}, message)));
 		if (errors.length > 0 || (candidate.name === item.name && candidate.price === item.price)) {
@@ -88,7 +117,7 @@ function editableRow(store, item, actions) {
 		Object.assign(item, candidate);
 		showToast('נשמר');
 	}
-	for (const input of [nameInput, priceInput]) {
+	for (const input of [nameInput, priceInput].filter(Boolean)) {
 		input.addEventListener('blur', save);
 		input.addEventListener('keydown', e => {
 			if (e.key === 'Enter') {
@@ -96,39 +125,51 @@ function editableRow(store, item, actions) {
 			}
 		});
 	}
-	const row = h('div', { class: 'menu-row' },
+	const row = h('div', { class: 'menu-row', 'data-id': item.id },
 		h('div', { class: 'row' },
 			h('div', { class: 'grow' }, nameInput),
-			h('span', {}, '₪'), priceInput,
+			group ? null : h('span', {}, '₪'), priceInput,
 			h('button', { class: 'small', 'aria-label': 'הזז למעלה', onclick: actions.up }, '▲'),
 			h('button', { class: 'small', 'aria-label': 'הזז למטה', onclick: actions.down }, '▼'),
 			h('button', { class: 'small danger', onclick: () => row.append(confirmPanel(
 				`להסיר את ${item.name || 'הפריט'} מהתפריט? הזמנות קודמות לא ישתנו.`, 'כן, להסיר', actions.remove)) }, 'הסר'),
 		),
+		group ? null : trackingToggle(store, item, errorBox),
 		item.name ? imageControl(store, item) : null,
 		errorBox,
 	);
 	return row;
 }
 
-function removedRow(item, onRestore) {
+function removedRow(item, onRestore, groupName) {
 	return h('div', { class: 'row menu-row' },
 		h('span', { class: 'grow muted' }, item.name),
+		groupName ? h('span', { class: 'muted' }, groupName) : null,
 		h('button', { class: 'small', onclick: onRestore }, 'החזר'),
 	);
 }
 
+function removedItems(menu) {
+	return menu.filter(item => {
+		if (item.active || !item.name) {
+			return false;
+		}
+		return !item.groupId || menu.some(group => group.id === item.groupId && group.active);
+	});
+}
+
 export async function render(store) {
 	const menu = await store.getMenu();
+	menu.sort((a, b) => a.position - b.position);
 	const view = h('section', {});
 	const persist = item => (validateMenuItem(item).length === 0 ? store.saveMenuItem(item) : Promise.resolve());
 
-	async function swap(active, index, offset) {
-		const other = active[index + offset];
+	async function swap(siblings, index, offset) {
+		const other = siblings[index + offset];
 		if (!other) {
 			return;
 		}
-		const item = active[index];
+		const item = siblings[index];
 		[item.position, other.position] = [other.position, item.position];
 		await Promise.all([persist(item), persist(other)]);
 		menu.sort((a, b) => a.position - b.position);
@@ -139,27 +180,47 @@ export async function render(store) {
 		await persist(item);
 		refresh();
 	}
-	function addItem() {
-		const position = menu.reduce((max, i) => Math.max(max, i.position), -1) + 1;
-		menu.push({ id: crypto.randomUUID(), name: '', price: 0, position, active: true });
+	function addItem(groupId) {
+		const siblings = groupId ? groupItems(menu, groupId) : topLevelItems(menu);
+		const position = siblings.reduce((max, i) => Math.max(max, i.position), -1) + 1;
+		const item = { id: crypto.randomUUID(), name: '', price: 0, position, active: true };
+		if (groupId) {
+			Object.assign(item, { groupId, tracked: false });
+		}
+		menu.push(item);
 		refresh();
-		view.querySelector('.menu-row:last-of-type input')?.focus();
+		view.querySelector(`[data-id="${item.id}"] input`)?.focus();
+	}
+	function rowFor(item, siblings) {
+		const index = siblings.indexOf(item);
+		return editableRow(store, item, {
+			up: () => swap(siblings, index, -1),
+			down: () => swap(siblings, index, 1),
+			remove: () => setActive(item, false),
+		});
+	}
+	function groupBlock(group, siblings) {
+		const children = groupItems(menu, group.id);
+		return h('div', { class: 'menu-group' },
+			rowFor(group, siblings),
+			h('div', { class: 'group-children' },
+				children.map(child => rowFor(child, children)),
+				h('button', { class: 'small', onclick: () => addItem(group.id) }, 'הוסף פריט לקבוצה'),
+			),
+		);
 	}
 	function refresh() {
-		const active = menu.filter(i => i.active);
-		const removed = menu.filter(i => !i.active && i.name);
+		const top = topLevelItems(menu);
+		const removed = removedItems(menu);
+		const groupNameOf = item => menu.find(group => group.id === item.groupId)?.name;
 		setChildren(view,
 			h('a', { class: 'button back-button', href: '#/backup' }, '→ חזרה להגדרות'),
 			h('h1', {}, 'תפריט ומחירים'),
 			h('p', { class: 'muted' }, 'שינוי מחיר משפיע רק על הזמנות חדשות.'),
-			h('div', { class: 'card' }, active.map((item, index) => editableRow(store, item, {
-				up: () => swap(active, index, -1),
-				down: () => swap(active, index, 1),
-				remove: () => setActive(item, false),
-			}))),
-			h('button', { class: 'primary', onclick: addItem }, 'הוסף פריט'),
+			h('div', { class: 'card' }, top.map(item => (isGroup(item) ? groupBlock(item, top) : rowFor(item, top)))),
+			h('button', { class: 'primary', onclick: () => addItem() }, 'הוסף פריט'),
 			removed.length > 0 ? h('h2', { class: 'removed-title' }, 'פריטים שהוסרו') : null,
-			removed.length > 0 ? h('div', { class: 'card' }, removed.map(item => removedRow(item, () => setActive(item, true)))) : null,
+			removed.length > 0 ? h('div', { class: 'card' }, removed.map(item => removedRow(item, () => setActive(item, true), groupNameOf(item)))) : null,
 		);
 	}
 	refresh();

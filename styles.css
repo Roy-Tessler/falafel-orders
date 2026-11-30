@@ -1110,3 +1110,9 @@ button:active:not(:disabled) {
 	padding: 6px 0;
 	border-bottom: 1px solid var(--border);
 }
+
+.group-children {
+	margin-inline-start: 24px;
+	padding-inline-start: 8px;
+	border-inline-start: 3px solid var(--border);
+}
