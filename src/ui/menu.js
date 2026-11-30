@@ -73,6 +73,11 @@ function trackingToggle(store, item, errorBox) {
 			candidate.lowAt = item.lowAt ?? STOCK_DEFAULTS.lowAt;
 			candidate.boxSize = item.boxSize ?? STOCK_DEFAULTS.boxSize;
 		}
+		const errors = validateMenuItem(candidate);
+		if (errors.length > 0) {
+			errorBox.replaceChildren(...errors.map(message => h('div', {}, message)));
+			return false;
+		}
 		try {
 			await store.saveMenuItem(candidate);
 		} catch (error) {
@@ -158,71 +163,79 @@ function removedItems(menu) {
 	});
 }
 
+function persist(store, item) {
+	return validateMenuItem(item).length === 0 ? store.saveMenuItem(item) : Promise.resolve();
+}
+
+async function swap(ctx, siblings, index, offset) {
+	const other = siblings[index + offset];
+	if (!other) {
+		return;
+	}
+	const item = siblings[index];
+	[item.position, other.position] = [other.position, item.position];
+	await Promise.all([persist(ctx.store, item), persist(ctx.store, other)]);
+	ctx.menu.sort((a, b) => a.position - b.position);
+	ctx.refresh();
+}
+
+async function setActive(ctx, item, active) {
+	item.active = active;
+	await persist(ctx.store, item);
+	ctx.refresh();
+}
+
+function addItem(ctx, groupId) {
+	const siblings = groupId ? groupItems(ctx.menu, groupId) : topLevelItems(ctx.menu);
+	const position = siblings.reduce((max, i) => Math.max(max, i.position), -1) + 1;
+	const item = { id: crypto.randomUUID(), name: '', price: 0, position, active: true };
+	if (groupId) {
+		Object.assign(item, { groupId, tracked: false });
+	}
+	ctx.menu.push(item);
+	ctx.refresh();
+	ctx.view.querySelector(`[data-id="${item.id}"] input`)?.focus();
+}
+
+function rowFor(ctx, item, siblings) {
+	const index = siblings.indexOf(item);
+	return editableRow(ctx.store, item, {
+		up: () => swap(ctx, siblings, index, -1),
+		down: () => swap(ctx, siblings, index, 1),
+		remove: () => setActive(ctx, item, false),
+	});
+}
+
+function groupBlock(ctx, group, siblings) {
+	const children = groupItems(ctx.menu, group.id);
+	return h('div', { class: 'menu-group' },
+		rowFor(ctx, group, siblings),
+		h('div', { class: 'group-children' },
+			children.map(child => rowFor(ctx, child, children)),
+			h('button', { class: 'small', onclick: () => addItem(ctx, group.id) }, 'הוסף פריט לקבוצה'),
+		),
+	);
+}
+
+function renderList(ctx) {
+	const top = topLevelItems(ctx.menu);
+	const removed = removedItems(ctx.menu);
+	const groupNameOf = item => ctx.menu.find(group => group.id === item.groupId)?.name;
+	setChildren(ctx.view,
+		h('a', { class: 'button back-button', href: '#/backup' }, '→ חזרה להגדרות'),
+		h('h1', {}, 'תפריט ומחירים'),
+		h('p', { class: 'muted' }, 'שינוי מחיר משפיע רק על הזמנות חדשות.'),
+		h('div', { class: 'card' }, top.map(item => (isGroup(item) ? groupBlock(ctx, item, top) : rowFor(ctx, item, top)))),
+		h('button', { class: 'primary', onclick: () => addItem(ctx) }, 'הוסף פריט'),
+		removed.length > 0 ? h('h2', { class: 'removed-title' }, 'פריטים שהוסרו') : null,
+		removed.length > 0 ? h('div', { class: 'card' }, removed.map(item => removedRow(item, () => setActive(ctx, item, true), groupNameOf(item)))) : null,
+	);
+}
+
 export async function render(store) {
 	const menu = await store.getMenu();
 	menu.sort((a, b) => a.position - b.position);
-	const view = h('section', {});
-	const persist = item => (validateMenuItem(item).length === 0 ? store.saveMenuItem(item) : Promise.resolve());
-
-	async function swap(siblings, index, offset) {
-		const other = siblings[index + offset];
-		if (!other) {
-			return;
-		}
-		const item = siblings[index];
-		[item.position, other.position] = [other.position, item.position];
-		await Promise.all([persist(item), persist(other)]);
-		menu.sort((a, b) => a.position - b.position);
-		refresh();
-	}
-	async function setActive(item, active) {
-		item.active = active;
-		await persist(item);
-		refresh();
-	}
-	function addItem(groupId) {
-		const siblings = groupId ? groupItems(menu, groupId) : topLevelItems(menu);
-		const position = siblings.reduce((max, i) => Math.max(max, i.position), -1) + 1;
-		const item = { id: crypto.randomUUID(), name: '', price: 0, position, active: true };
-		if (groupId) {
-			Object.assign(item, { groupId, tracked: false });
-		}
-		menu.push(item);
-		refresh();
-		view.querySelector(`[data-id="${item.id}"] input`)?.focus();
-	}
-	function rowFor(item, siblings) {
-		const index = siblings.indexOf(item);
-		return editableRow(store, item, {
-			up: () => swap(siblings, index, -1),
-			down: () => swap(siblings, index, 1),
-			remove: () => setActive(item, false),
-		});
-	}
-	function groupBlock(group, siblings) {
-		const children = groupItems(menu, group.id);
-		return h('div', { class: 'menu-group' },
-			rowFor(group, siblings),
-			h('div', { class: 'group-children' },
-				children.map(child => rowFor(child, children)),
-				h('button', { class: 'small', onclick: () => addItem(group.id) }, 'הוסף פריט לקבוצה'),
-			),
-		);
-	}
-	function refresh() {
-		const top = topLevelItems(menu);
-		const removed = removedItems(menu);
-		const groupNameOf = item => menu.find(group => group.id === item.groupId)?.name;
-		setChildren(view,
-			h('a', { class: 'button back-button', href: '#/backup' }, '→ חזרה להגדרות'),
-			h('h1', {}, 'תפריט ומחירים'),
-			h('p', { class: 'muted' }, 'שינוי מחיר משפיע רק על הזמנות חדשות.'),
-			h('div', { class: 'card' }, top.map(item => (isGroup(item) ? groupBlock(item, top) : rowFor(item, top)))),
-			h('button', { class: 'primary', onclick: () => addItem() }, 'הוסף פריט'),
-			removed.length > 0 ? h('h2', { class: 'removed-title' }, 'פריטים שהוסרו') : null,
-			removed.length > 0 ? h('div', { class: 'card' }, removed.map(item => removedRow(item, () => setActive(item, true), groupNameOf(item)))) : null,
-		);
-	}
-	refresh();
-	return view;
+	const ctx = { store, menu, view: h('section', {}), refresh: () => renderList(ctx) };
+	ctx.refresh();
+	return ctx.view;
 }
