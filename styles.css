@@ -1014,3 +1014,12 @@ button:active:not(:disabled) {
 .receipt-row:last-child {
 	border-bottom: none;
 }
+
+.back-item {
+	background: #fff;
+	border-style: solid;
+}
+
+.back-item .item-image {
+	color: var(--primary);
+}

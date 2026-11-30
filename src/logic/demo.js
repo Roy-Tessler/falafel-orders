@@ -1,4 +1,4 @@
-import { eveningKey, orderTotal } from './model.js';
+import { eveningKey, orderTotal, sellableItems } from './model.js';
 import { METHOD } from './payments.js';
 
 const PAST_EVENINGS = 8;
@@ -153,7 +153,7 @@ export function generateDemoExpenses(now, random) {
 }
 
 export function generateDemoOrders(menu, now, random) {
-	const active = menu.filter(item => item.active);
+	const active = sellableItems(menu);
 	const days = pastEvenings(now);
 	const past = days.flatMap((day, index) => {
 		const chance = index === days.length - 1 ? UNPAID_CHANCE.lastEvening : UNPAID_CHANCE.older;

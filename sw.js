@@ -30,6 +30,7 @@ const FILES = [
 	'./src/logic/stock.js',
 	'./src/ui/draft.js',
 	'./src/ui/paymentChoice.js',
+	'./src/ui/itemPicker.js',
 	'./src/ui/customerPicker.js',
 	'./src/ui/demo.js',
 	'./src/router.js',
