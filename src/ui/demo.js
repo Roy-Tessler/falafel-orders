@@ -30,11 +30,11 @@ export async function render(store) {
 
 	return h('section', {},
 		h('h1', {}, 'נתוני דוגמה'),
-		h('p', {}, 'מסך לבדיקה בלבד. הוא טוען 8 ערבים קודמים והזמנות של הערב, עם שמות, תשלומים וקבלות לדוגמה.'),
+		h('p', {}, 'מסך לבדיקה בלבד. הוא טוען 8 ערבים קודמים והזמנות של הערב, עם שמות, תשלומים, קבלות ומלאי לדוגמה.'),
 		hasItems
 			? h('div', { class: 'card row' },
 				h('button', { class: 'primary', onclick: load }, 'טען נתוני דוגמה'),
-				h('button', { class: 'danger', onclick: clear }, 'מחק הזמנות וקבלות'))
+				h('button', { class: 'danger', onclick: clear }, 'מחק הזמנות, קבלות ומלאי'))
 			: h('p', { class: 'error' }, 'אין פריטים פעילים בתפריט'),
 		panelBox,
 	);
