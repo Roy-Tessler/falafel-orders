@@ -96,31 +96,36 @@ function trackingToggle(store, item, errorBox) {
 	return h('label', { class: 'toggle' }, input, 'מעקב מלאי');
 }
 
+async function saveEdits(store, item, edits, errorBox) {
+	const candidate = { ...item, name: edits.name };
+	if (!isGroup(item)) {
+		candidate.price = edits.price;
+	}
+	const errors = validateMenuItem(candidate);
+	errorBox.replaceChildren(...errors.map(message => h('div', {}, message)));
+	if (errors.length > 0 || (candidate.name === item.name && candidate.price === item.price)) {
+		return;
+	}
+	try {
+		await store.saveMenuItem(candidate);
+	} catch (error) {
+		console.error(error);
+		errorBox.replaceChildren(h('div', {}, SAVE_FAILED));
+		return;
+	}
+	Object.assign(item, candidate);
+	showToast('נשמר');
+}
+
 function editableRow(store, item, actions) {
 	const errorBox = h('div', { class: 'error' });
 	const group = isGroup(item);
 	const nameInput = h('input', { value: item.name, placeholder: 'שם הפריט', 'aria-label': 'שם הפריט' });
 	const priceInput = group ? null : h('input', { value: String(item.price), inputmode: 'numeric', class: 'price-input', 'aria-label': 'מחיר' });
 
-	async function save() {
-		const candidate = { ...item, name: nameInput.value.trim() };
-		if (!group) {
-			candidate.price = parsePrice(priceInput.value);
-		}
-		const errors = validateMenuItem(candidate);
-		errorBox.replaceChildren(...errors.map(message => h('div', {}, message)));
-		if (errors.length > 0 || (candidate.name === item.name && candidate.price === item.price)) {
-			return;
-		}
-		try {
-			await store.saveMenuItem(candidate);
-		} catch (error) {
-			console.error(error);
-			errorBox.replaceChildren(h('div', {}, SAVE_FAILED));
-			return;
-		}
-		Object.assign(item, candidate);
-		showToast('נשמר');
+	function save() {
+		const price = group ? undefined : parsePrice(priceInput.value);
+		return saveEdits(store, item, { name: nameInput.value.trim(), price }, errorBox);
 	}
 	for (const input of [nameInput, priceInput].filter(Boolean)) {
 		input.addEventListener('blur', save);
