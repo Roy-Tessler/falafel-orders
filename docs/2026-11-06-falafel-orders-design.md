@@ -1,5 +1,7 @@
 # Falafel Orders: Design
 
+Drink groups and inventory: see `docs/superpowers/specs/2026-11-30-drinks-and-inventory-design.md`.
+
 ## Intent
 
 A family runs a falafel stand, פלאפל בחצר, on Monday and Wednesday evenings in their home town. The owner (called "the operator" below) takes every order by hand. She asks for the customer's full name, writes the items, and adds up the total on paper. Most customers pay later through PayBox, usually within one or two days. Some customers pay cash at the stand when they order.

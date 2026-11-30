@@ -11,7 +11,23 @@ export const DEFAULT_MENU = Object.freeze([
 	{ name: 'פחית שתייה', price: 10, image: 'images/drink.svg' },
 ]);
 
-export const BUNDLED_IMAGES = Object.freeze(DEFAULT_MENU.map(item => item.image));
+export const DRINK_GROUP_NAME = 'פחית שתייה';
+
+export const DRINKS = Object.freeze([
+	{ name: 'קוקה קולה', price: 10, image: 'images/cola.svg' },
+	{ name: 'ספרייט', price: 10, image: 'images/sprite.svg' },
+	{ name: 'מיץ ענבים', price: 10, image: 'images/grape.svg' },
+	{ name: 'פנטה', price: 10, image: 'images/fanta.svg' },
+]);
+
+export const STOCK_DEFAULTS = Object.freeze({ lowAt: 12, boxSize: 24 });
+
+const TRACKED_BY_DEFAULT = Object.freeze({
+	'נקניקיה בלחמניה': STOCK_DEFAULTS,
+	"צ'יפס": Object.freeze({ lowAt: 5, boxSize: 5, manualStock: true }),
+});
+
+export const BUNDLED_IMAGES = Object.freeze([...DEFAULT_MENU, ...DRINKS].map(item => item.image));
 
 const BUNDLED_IMAGE = /^images\/[a-z0-9-]+\.svg$/;
 const PHOTO_IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -104,8 +120,62 @@ export function validateMenuItem(item) {
 	if (!(item.name || '').trim()) {
 		errors.push('חסר שם פריט');
 	}
-	if (!Number.isInteger(item.price) || item.price < 0) {
+	if (!isGroup(item) && (!Number.isInteger(item.price) || item.price < 0)) {
 		errors.push(PRICE_ERROR);
 	}
 	return errors;
+}
+
+export function isGroup(item) {
+	return item.kind === 'group';
+}
+
+export function topLevelItems(menu) {
+	return menu.filter(item => item.active && !item.groupId);
+}
+
+export function groupItems(menu, groupId) {
+	return menu.filter(item => item.active && item.groupId === groupId).sort((a, b) => a.position - b.position);
+}
+
+export function sellableItems(menu) {
+	return menu.filter(item => {
+		if (!item.active || isGroup(item)) {
+			return false;
+		}
+		return !item.groupId || menu.some(group => group.id === item.groupId && group.active);
+	});
+}
+
+function drinkGroupOf(menu, newId) {
+	const existing = menu.find(item => item.active && item.name === DRINK_GROUP_NAME && !isGroup(item));
+	if (!existing) {
+		const position = menu.reduce((max, item) => Math.max(max, item.position), -1) + 1;
+		return { id: newId(), name: DRINK_GROUP_NAME, image: 'images/drink.svg', position, active: true, kind: 'group' };
+	}
+	const { price, ...group } = existing;
+	return { ...group, kind: 'group' };
+}
+
+export function convertDrinkGroup(menu, newId) {
+	if (menu.some(isGroup)) {
+		return menu.slice();
+	}
+	const group = drinkGroupOf(menu, newId);
+	const children = DRINKS.map((drink, position) => ({
+		id: newId(), ...drink, position, active: true, groupId: group.id, tracked: true, ...STOCK_DEFAULTS,
+	}));
+	const isNew = !menu.some(item => item.id === group.id);
+	const items = isNew ? [...menu, group] : menu.map(item => (item.id === group.id ? group : item));
+	return [...items, ...children];
+}
+
+function trackByDefault(item) {
+	const settings = Object.hasOwn(TRACKED_BY_DEFAULT, item.name) ? TRACKED_BY_DEFAULT[item.name] : null;
+	const untouched = !settings || !item.active || isGroup(item) || item.tracked !== undefined;
+	return untouched ? item : { ...item, tracked: true, ...settings };
+}
+
+export function upgradeMenu(menu, newId) {
+	return convertDrinkGroup(menu, newId).map(trackByDefault);
 }

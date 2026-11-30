@@ -1,4 +1,4 @@
-const CACHE = 'falafel-v36';
+const CACHE = 'falafel-v39';
 const FILES = [
 	'./',
 	'./index.html',
@@ -15,6 +15,10 @@ const FILES = [
 	'./images/half.svg',
 	'./images/hummus.svg',
 	'./images/malabi.svg',
+	'./images/cola.svg',
+	'./images/sprite.svg',
+	'./images/grape.svg',
+	'./images/fanta.svg',
 	'./src/app.js',
 	'./src/photo.js',
 	'./src/fontSize.js',
@@ -23,8 +27,10 @@ const FILES = [
 	'./src/logic/payments.js',
 	'./src/logic/customers.js',
 	'./src/logic/names.js',
+	'./src/logic/stock.js',
 	'./src/ui/draft.js',
 	'./src/ui/paymentChoice.js',
+	'./src/ui/itemPicker.js',
 	'./src/ui/customerPicker.js',
 	'./src/ui/demo.js',
 	'./src/router.js',
@@ -42,6 +48,10 @@ const FILES = [
 	'./src/ui/backup.js',
 	'./src/logic/expenses.js',
 	'./src/ui/expenses.js',
+	'./src/ui/stockBadge.js',
+	'./src/ui/expenseTabs.js',
+	'./src/ui/inventory.js',
+	'./src/ui/stockActions.js',
 ];
 
 self.addEventListener('install', event => {

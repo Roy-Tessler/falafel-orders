@@ -89,6 +89,59 @@ nav a {
 	stroke-linejoin: round;
 }
 
+nav a.nav-home {
+	min-width: 48px;
+	justify-content: center;
+	padding: 0 14px;
+}
+
+nav a.nav-home .nav-icon {
+	margin-inline-end: 0;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	height: 20px;
+	margin-inline-start: 6px;
+	padding: 0 5px;
+	border-radius: 10px;
+	background: var(--danger);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+}
+
+.badge[hidden] {
+	display: none;
+}
+
+.sub-tabs {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.sub-tabs a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 48px;
+	padding: 0 18px;
+	border: 2px solid var(--text);
+	border-radius: var(--radius);
+	color: var(--text);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.sub-tabs a[aria-current="page"] {
+	background: var(--accent);
+}
+
 nav a.brand {
 	gap: 8px;
 	font-weight: 700;
@@ -305,6 +358,15 @@ th, td {
 
 .item-button .item-price {
 	grid-area: price;
+}
+
+.item-button .item-name:last-child {
+	grid-row: 1 / 3;
+	align-self: center;
+}
+
+.item-button .item-image {
+	align-self: center;
 }
 
 .item-price {
@@ -1013,4 +1075,55 @@ button:active:not(:disabled) {
 
 .receipt-row:last-child {
 	border-bottom: none;
+}
+
+.back-item {
+	background: #fff;
+	border-style: solid;
+}
+
+.back-item .item-image {
+	color: var(--primary);
+}
+
+.stock-level {
+	font-size: 2.5rem;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.stock-level.low {
+	color: var(--danger);
+}
+
+.stock-level-empty {
+	font-size: 1.1rem;
+}
+
+.stock-actions {
+	margin-top: 12px;
+}
+
+.stock-actions button {
+	min-height: 52px;
+}
+
+.stock-panel {
+	margin-top: 12px;
+}
+
+.stock-input {
+	width: 110px;
+	font-size: 1.3rem;
+}
+
+.history-row {
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border);
+}
+
+.group-children {
+	margin-inline-start: 24px;
+	padding-inline-start: 8px;
+	border-inline-start: 3px solid var(--border);
 }

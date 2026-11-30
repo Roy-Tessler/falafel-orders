@@ -1,10 +1,11 @@
-import { orderTotal, isValidImage } from './model.js';
+import { orderTotal, isValidImage, isGroup, upgradeMenu } from './model.js';
+import { STOCK_TYPE } from './stock.js';
 import { METHOD_LABELS, isMethod, remainingAmount, upgradeOrder } from './payments.js';
 import { validateExpense } from './expenses.js';
 
 const APP_ID = 'falafel-orders';
-const BACKUP_VERSION = 3;
-const SUPPORTED_VERSIONS = [1, 2, 3];
+const BACKUP_VERSION = 4;
+const SUPPORTED_VERSIONS = [1, 2, 3, 4];
 const INVALID_MESSAGE = 'הקובץ אינו גיבוי תקין';
 const REMINDER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -26,6 +27,7 @@ export function toBackupJson(data, now) {
 		menu: data.menu,
 		orders: data.orders,
 		expenses: data.expenses,
+		stockEvents: data.stockEvents ?? [],
 	});
 }
 
@@ -37,14 +39,33 @@ function isWholeNumber(value) {
 	return Number.isInteger(value) && value >= 0;
 }
 
+function isOptional(value, isValid) {
+	return value === undefined || isValid(value);
+}
+
 function isValidMenuItem(item) {
 	return isObject(item)
 		&& typeof item.id === 'string'
 		&& typeof item.name === 'string'
-		&& isWholeNumber(item.price)
+		&& (isGroup(item) || isWholeNumber(item.price))
 		&& Number.isFinite(item.position)
 		&& typeof item.active === 'boolean'
-		&& (item.image === undefined || isValidImage(item.image));
+		&& isOptional(item.image, isValidImage)
+		&& isOptional(item.groupId, value => typeof value === 'string')
+		&& isOptional(item.tracked, value => typeof value === 'boolean')
+		&& isOptional(item.manualStock, value => typeof value === 'boolean')
+		&& isOptional(item.lowAt, isWholeNumber)
+		&& isOptional(item.boxSize, value => isWholeNumber(value) && value >= 1);
+}
+
+function isValidStockEvent(event) {
+	return isObject(event)
+		&& typeof event.id === 'string'
+		&& typeof event.itemId === 'string'
+		&& typeof event.at === 'string'
+		&& !Number.isNaN(Date.parse(event.at))
+		&& Object.values(STOCK_TYPE).includes(event.type)
+		&& isWholeNumber(event.units);
 }
 
 function isValidLine(line) {
@@ -91,7 +112,11 @@ function expensesOf(data) {
 	return data.version >= 3 ? data.expenses : [];
 }
 
-export function parseBackup(text) {
+function stockEventsOf(data) {
+	return data.version >= 4 ? data.stockEvents : [];
+}
+
+export function parseBackup(text, newId = () => crypto.randomUUID()) {
 	let data;
 	try {
 		data = JSON.parse(text);
@@ -104,16 +129,21 @@ export function parseBackup(text) {
 		&& Array.isArray(data.menu)
 		&& Array.isArray(data.orders)
 		&& data.orders.every(isObject)
-		&& Array.isArray(expensesOf(data));
+		&& Array.isArray(expensesOf(data))
+		&& Array.isArray(stockEventsOf(data));
 	if (!shapeOk) {
 		throw new BackupError();
 	}
 	const orders = data.version === 1 ? data.orders.map(upgradeOrder) : data.orders;
 	const expenses = expensesOf(data);
-	if (!data.menu.every(isValidMenuItem) || !orders.every(isValidOrder) || !expenses.every(isValidExpense)) {
+	const stockEvents = stockEventsOf(data);
+	const valid = data.menu.every(isValidMenuItem) && orders.every(isValidOrder)
+		&& expenses.every(isValidExpense) && stockEvents.every(isValidStockEvent);
+	if (!valid) {
 		throw new BackupError();
 	}
-	return { menu: data.menu, orders, expenses };
+	const menu = data.version >= 4 ? data.menu : upgradeMenu(data.menu, newId);
+	return { menu, orders, expenses, stockEvents };
 }
 
 function csvCell(value) {

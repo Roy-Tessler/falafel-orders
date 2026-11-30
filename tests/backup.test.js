@@ -11,16 +11,26 @@ const order = {
 
 const expense = { id: 'e1', date: '2026-11-08', shop: 'מאפיית אבי', total: 200, lines: [{ category: 'פיתות', amount: 120 }], createdAt: '2026-11-11T10:00:00.000Z' };
 
+const groupItem = { id: 'g1', name: 'שתייה', position: 1, active: true, kind: 'group' };
+const childItem = { id: 'c1', name: 'קולה', price: 10, position: 0, active: true, groupId: 'g1', tracked: true, lowAt: 6, boxSize: 24 };
+const stockEvent = { id: 's1', itemId: 'm1', type: 'count', units: 30, at: '2026-11-30T10:00:00.000Z' };
+
 test('backup round-trips', () => {
-	const data = { menu: [menuItem], orders: [order], expenses: [expense] };
+	const data = { menu: [menuItem, groupItem, childItem], orders: [order], expenses: [expense], stockEvents: [stockEvent] };
 	assert.deepEqual(parseBackup(toBackupJson(data, new Date())), data);
+});
+
+test('backup json writes an empty stockEvents list when none is given', () => {
+	const parsed = JSON.parse(toBackupJson({ menu: [], orders: [], expenses: [] }, new Date()));
+	assert.deepEqual(parsed.stockEvents, []);
+	assert.deepEqual(parseBackup(JSON.stringify(parsed)).stockEvents, []);
 });
 
 test('backup json carries app, version, and exportedAt', () => {
 	const now = new Date('2026-11-06T20:00:00Z');
 	const parsed = JSON.parse(toBackupJson({ menu: [], orders: [], expenses: [] }, now));
 	assert.equal(parsed.app, 'falafel-orders');
-	assert.equal(parsed.version, 3);
+	assert.equal(parsed.version, 4);
 	assert.equal(parsed.exportedAt, now.toISOString());
 });
 
@@ -29,8 +39,11 @@ const BAD = [
 	'{}',
 	'null',
 	'{"app":"other","version":1,"menu":[],"orders":[]}',
-	'{"app":"falafel-orders","version":4,"menu":[],"orders":[]}',
+	'{"app":"falafel-orders","version":5,"menu":[],"orders":[]}',
 	'{"app":"falafel-orders","version":3,"menu":[],"orders":[]}',
+	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[],"stockEvents":[{"id":"s","itemId":"m","type":"other","units":1,"at":"2026-11-30T10:00:00.000Z"}]}',
+	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[],"stockEvents":[{"id":"s","itemId":"m","type":"count","units":-1,"at":"2026-11-30T10:00:00.000Z"}]}',
+	'{"app":"falafel-orders","version":4,"menu":[],"orders":[],"expenses":[]}',
 	'{"app":"falafel-orders","version":1,"menu":{},"orders":[]}',
 	'{"app":"falafel-orders","version":1,"menu":[],"orders":[{"id":"x"}]}',
 	'{"app":"falafel-orders","version":2,"menu":[],"orders":[{"id":"x","eveningDate":"2026-11-06","createdAt":"2026-11-06T18:00:00.000Z","customerName":"x","lines":[],"payments":[{"method":"card","amount":1,"at":"x"}]}]}',
@@ -85,13 +98,14 @@ test('parseBackup keeps menu items with a photo or no image', () => {
 		{ id: 'a', name: 'x', price: 1, position: 0, active: true, image: 'data:image/jpeg;base64,AAAA' },
 		{ id: 'b', name: 'y', price: 1, position: 1, active: true },
 	];
-	assert.deepEqual(parseBackup(JSON.stringify({ app: 'falafel-orders', version: 2, menu, orders: [] })).menu, menu);
+	assert.deepEqual(parseBackup(JSON.stringify({ app: 'falafel-orders', version: 4, menu, orders: [], expenses: [], stockEvents: [] })).menu, menu);
 });
 
 test('parseBackup restores a version 2 backup with no expenses', () => {
 	const parsed = parseBackup(JSON.stringify({ app: 'falafel-orders', version: 2, menu: [menuItem], orders: [order] }));
 	assert.deepEqual(parsed.expenses, []);
 	assert.deepEqual(parsed.orders, [order]);
+	assert.deepEqual(parsed.menu[0], menuItem);
 });
 
 test('parseBackup upgrades a version 1 backup to payment lists', () => {
@@ -110,3 +124,32 @@ test('csv names a Bit payment', () => {
 	const row = ordersToCsv([{ ...order, payments: [{ method: 'bit', amount: 15, at: 'x' }] }]).split('\r\n')[1];
 	assert.ok(row.includes('"ביט ₪15"'));
 });
+
+test('a version 3 backup gets the drink group and no stock events', () => {
+	const old = JSON.stringify({ app: 'falafel-orders', version: 3, menu: [{ id: 'd', name: 'פחית שתייה', price: 10, position: 0, active: true }], orders: [], expenses: [] });
+	let n = 0;
+	const data = parseBackup(old, () => `n${++n}`);
+	assert.equal(data.menu.find(i => i.id === 'd').kind, 'group');
+	assert.equal(data.menu.filter(i => i.groupId === 'd').length, 4);
+	assert.deepEqual(data.stockEvents, []);
+});
+
+test('a version 3 backup gets hot dog tracking', () => {
+	const old = JSON.stringify({ app: 'falafel-orders', version: 3, menu: [{ id: 'h', name: 'נקניקיה בלחמניה', price: 15, position: 0, active: true }], orders: [], expenses: [] });
+	let n = 0;
+	const hotDog = parseBackup(old, () => `n${++n}`).menu.find(i => i.id === 'h');
+	assert.deepEqual([hotDog.tracked, hotDog.lowAt, hotDog.boxSize], [true, 12, 24]);
+});
+
+const BAD_V4_MENU = [
+	['a non-text groupId', { ...childItem, groupId: 5 }],
+	['a non-boolean tracked', { ...childItem, tracked: 'yes' }],
+	['a fractional lowAt', { ...childItem, lowAt: 1.5 }],
+	['a zero boxSize', { ...childItem, boxSize: 0 }],
+];
+for (const [label, item] of BAD_V4_MENU) {
+	test(`parseBackup rejects a menu item with ${label}`, () => {
+		const text = JSON.stringify({ app: 'falafel-orders', version: 4, menu: [item], orders: [], expenses: [], stockEvents: [] });
+		assert.throws(() => parseBackup(text), err => err instanceof BackupError);
+	});
+}

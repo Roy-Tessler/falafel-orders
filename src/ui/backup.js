@@ -25,7 +25,8 @@ async function exportFile(store, kind) {
 	const now = new Date();
 	const orders = await store.getOrders();
 	if (kind === 'json') {
-		download(`falafel-backup-${eveningKey(now)}.json`, toBackupJson({ menu: await store.getMenu(), orders, expenses: await store.getExpenses() }, now), 'application/json');
+		const data = { menu: await store.getMenu(), orders, expenses: await store.getExpenses(), stockEvents: await store.getStockEvents() };
+		download(`falafel-backup-${eveningKey(now)}.json`, toBackupJson(data, now), 'application/json');
 		await store.setMeta('lastExportAt', now.toISOString());
 	} else {
 		download(`falafel-orders-${eveningKey(now)}.csv`, ordersToCsv(orders), 'text/csv;charset=utf-8');

@@ -4,6 +4,7 @@ import { h, icon, formatMoney, confirmPanel, showToast, playAnimation, reveal, S
 import { emptyDraft, clearStoredDraft } from './draft.js';
 import { paymentChoice, draftPayments } from './paymentChoice.js';
 import { customerPicker } from './customerPicker.js';
+import { itemPicker } from './itemPicker.js';
 
 function lineRow(line, flash, handlers) {
 	const flashed = flash?.itemId === line.itemId;
@@ -20,21 +21,6 @@ function lineRow(line, flash, handlers) {
 }
 
 const CUSTOM_NAME_MAX = 40;
-
-function itemGrid(menu, onAdd, onOther) {
-	return h('div', { class: 'item-grid' },
-		menu.map(item => h('button', { class: 'item-button', onclick: () => onAdd(item) },
-			item.image ? h('img', { class: 'item-image', src: item.image, alt: '' }) : null,
-			h('span', { class: 'item-name' }, item.name),
-			h('span', { class: 'item-price' }, formatMoney(item.price)),
-		)),
-		h('button', { class: 'item-button other-item', onclick: onOther },
-			icon('plus', 'item-image'),
-			h('span', { class: 'item-name' }, 'פריט אחר'),
-			h('span', { class: 'item-price' }, 'מחיר לבחירה'),
-		),
-	);
-}
 
 function parsePrice(text) {
 	const trimmed = text.trim();
@@ -127,9 +113,10 @@ function buildForm(menu, state, onChange) {
 		onChange();
 	};
 	const customForm = customItemForm(({ name, price }) => addToOrder(customItem(name, price, () => crypto.randomUUID())));
-	const grid = h('div', {}, itemGrid(menu, addToOrder, customForm.open), customForm.element);
+	const picker = itemPicker(menu, addToOrder, customForm.open);
+	const grid = h('div', {}, picker.element, customForm.element);
 	refresh();
-	return { nameInput, nameField, setName, noteInput, grid, linesBox, totalBox, errorsBox, refresh };
+	return { nameInput, nameField, setName, noteInput, grid, showMain: picker.showMain, linesBox, totalBox, errorsBox, refresh };
 }
 
 function layout(title, form, nameExtras, actions) {
@@ -161,6 +148,7 @@ function resetForm(state, parts) {
 	parts.form.setName('');
 	parts.form.noteInput.value = '';
 	parts.form.refresh();
+	parts.form.showMain();
 	parts.payment.refresh();
 	parts.picker.update('');
 	playAnimation(parts.form.linesBox.parentElement, 'fade-in');
@@ -260,7 +248,7 @@ function renderEdit(store, menu, order) {
 }
 
 export async function render(store, params) {
-	const menu = (await store.getMenu()).filter(item => item.active);
+	const menu = await store.getMenu();
 	if (!params.id) {
 		return renderNew(store, menu, await store.getOrders());
 	}

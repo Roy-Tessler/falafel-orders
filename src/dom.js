@@ -30,6 +30,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICON_PATHS = {
 	plus: 'M5 12h14M12 5v14',
 	minus: 'M5 12h14',
+	back: 'M5 12h14M13 6l6 6-6 6',
 	check: 'M5 12.5l4.5 4.5L19 7.5',
 	trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
 	cash: 'M3 7h18v10H3zM9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6.5 10v4M17.5 10v4',

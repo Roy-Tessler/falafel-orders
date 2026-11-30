@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
 	DEFAULT_MENU, BUNDLED_IMAGES, customItem, isCustomLine, eveningKey, addItem, changeQty, orderTotal,
 	validateOrder, createOrder, validateMenuItem, isValidImage, orderSummary, removeLine,
+	DRINKS, convertDrinkGroup, upgradeMenu, groupItems, topLevelItems, sellableItems, isGroup,
 } from '../src/logic/model.js';
 
 test('DEFAULT_MENU has the real menu', () => {
@@ -137,8 +138,86 @@ test('removeLine drops the whole line whatever its quantity', () => {
 	assert.deepEqual(removeLine(lines, 'missing'), lines);
 });
 
-test('BUNDLED_IMAGES lists each default menu picture once, and each is a valid image', () => {
-	assert.deepEqual(BUNDLED_IMAGES, DEFAULT_MENU.map(item => item.image));
+test('BUNDLED_IMAGES lists the default menu pictures then the drink pictures, each once and valid', () => {
+	assert.deepEqual(BUNDLED_IMAGES, [...DEFAULT_MENU, ...DRINKS].map(item => item.image));
 	assert.equal(new Set(BUNDLED_IMAGES).size, BUNDLED_IMAGES.length);
 	BUNDLED_IMAGES.forEach(image => assert.equal(isValidImage(image), true, image));
+});
+
+const NEXT_IDS = () => { let n = 0; return () => `id${++n}`; };
+const base = [
+	{ id: 'a', name: 'מנה פלאפל', price: 25, position: 0, active: true },
+	{ id: 'd', name: 'פחית שתייה', price: 10, image: 'images/drink.svg', position: 1, active: true },
+];
+
+test('convertDrinkGroup turns the drink item into a group with four tracked drinks', () => {
+	const menu = convertDrinkGroup(base, NEXT_IDS());
+	const group = menu.find(i => i.id === 'd');
+	assert.deepEqual(group, { id: 'd', name: 'פחית שתייה', image: 'images/drink.svg', position: 1, active: true, kind: 'group' });
+	const drinks = groupItems(menu, 'd');
+	assert.deepEqual(drinks.map(i => [i.name, i.price, i.tracked, i.lowAt, i.boxSize]), [
+		['קוקה קולה', 10, true, 12, 24], ['ספרייט', 10, true, 12, 24], ['מיץ ענבים', 10, true, 12, 24], ['פנטה', 10, true, 12, 24],
+	]);
+	assert.deepEqual(drinks.map(i => i.position), [0, 1, 2, 3]);
+	assert.equal(base[1].kind, undefined);
+});
+
+test('convertDrinkGroup adds a new group at the end when no active drink item exists', () => {
+	const removed = [base[0], { ...base[1], active: false }];
+	const menu = convertDrinkGroup(removed, NEXT_IDS());
+	assert.deepEqual(menu.find(i => i.id === 'd'), removed[1]);
+	const group = menu.find(isGroup);
+	assert.equal(group.name, 'פחית שתייה');
+	assert.equal(group.position, 2);
+	assert.equal(groupItems(menu, group.id).length, 4);
+});
+
+test('convertDrinkGroup leaves a menu that already has a group unchanged', () => {
+	const once = convertDrinkGroup(base, NEXT_IDS());
+	assert.deepEqual(convertDrinkGroup(once, NEXT_IDS()), once);
+});
+
+const HOT_DOG = { id: 'h', name: 'נקניקיה בלחמניה', price: 15, position: 2, active: true };
+
+test('upgradeMenu converts the drinks and tracks the active hot dog item', () => {
+	const menu = upgradeMenu([...base, HOT_DOG], NEXT_IDS());
+	assert.equal(menu.find(i => i.id === 'd').kind, 'group');
+	assert.deepEqual(menu.find(i => i.id === 'h'), { ...HOT_DOG, tracked: true, lowAt: 12, boxSize: 24 });
+	assert.equal(HOT_DOG.tracked, undefined);
+	assert.equal(menu.find(i => i.id === 'a'), base[0]);
+});
+
+test('upgradeMenu tracks fries by hand, with a box of 5 and a low level of 5', () => {
+	const fries = { id: 'f', name: "צ'יפס", price: 15, position: 3, active: true };
+	assert.deepEqual(upgradeMenu([...base, fries], NEXT_IDS()).find(i => i.id === 'f'), { ...fries, tracked: true, lowAt: 5, boxSize: 5, manualStock: true });
+});
+
+test('upgradeMenu keeps a hot dog tracking choice that already exists', () => {
+	const off = { ...HOT_DOG, tracked: false, lowAt: 5, boxSize: 8 };
+	assert.equal(upgradeMenu([...base, off], NEXT_IDS()).find(i => i.id === 'h'), off);
+});
+
+test('upgradeMenu leaves a removed hot dog item untracked', () => {
+	const removed = { ...HOT_DOG, active: false };
+	assert.equal(upgradeMenu([...base, removed], NEXT_IDS()).find(i => i.id === 'h'), removed);
+});
+
+test('topLevelItems and sellableItems', () => {
+	const menu = convertDrinkGroup(base, NEXT_IDS());
+	assert.deepEqual(topLevelItems(menu).map(i => i.id), ['a', 'd']);
+	assert.deepEqual(sellableItems(menu).map(i => i.name), ['מנה פלאפל', 'קוקה קולה', 'ספרייט', 'מיץ ענבים', 'פנטה']);
+	const hidden = menu.map(i => (i.id === 'd' ? { ...i, active: false } : i));
+	assert.deepEqual(sellableItems(hidden).map(i => i.name), ['מנה פלאפל']);
+});
+
+test('validateMenuItem accepts a group without a price', () => {
+	assert.deepEqual(validateMenuItem({ name: 'שתייה', kind: 'group' }), []);
+	assert.deepEqual(validateMenuItem({ name: '', kind: 'group' }), ['חסר שם פריט']);
+});
+
+test('BUNDLED_IMAGES includes the drink pictures, and each file exists', () => {
+	for (const image of ['images/cola.svg', 'images/sprite.svg', 'images/grape.svg', 'images/fanta.svg']) {
+		assert.ok(BUNDLED_IMAGES.includes(image));
+		assert.ok(existsSync(new URL('../' + image, import.meta.url)), image);
+	}
 });
