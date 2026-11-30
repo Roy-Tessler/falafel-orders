@@ -61,7 +61,7 @@ The operator picked the stock log. The reason: if the operator fixes a mistaken 
 
 - A tap on a group replaces the main grid with the items of that group. The order lines, the total, and the payment choice stay on screen and do not change.
 - The group view has a back button ("חזרה") in the first position of the grid, with the same size as an item button.
-- A tap on a drink adds one unit to the order and returns to the main grid. This is the builder's call: most drink orders are one can, and the operator can tap plus on the order line for more.
+- A tap on a drink adds one unit to the order. The drinks stay on screen, so the operator can add more drinks. The back button returns to the main grid. The operator changed this on 2026-11-30, because returning after each drink was slow for orders with several drinks.
 - The order line shows the drink name, for example "קוקה קולה", not the group name.
 - When the operator saves the order or clears it, the grid shows the main items again.
 - If a drink is still in the menu, "same as last time" repeats its lines. It skips old "פחית שתייה" lines, because that item becomes a group and is not sold directly.

@@ -35,10 +35,7 @@ export function itemPicker(menu, onAdd, onOther) {
 	const showGroup = group => {
 		element.replaceChildren(
 			backButton(showMain),
-			...groupItems(menu, group.id).map(item => itemButton(item, () => {
-				onAdd(item);
-				showMain();
-			})),
+			...groupItems(menu, group.id).map(item => itemButton(item, () => onAdd(item))),
 		);
 	};
 	showMain();
