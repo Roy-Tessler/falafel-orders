@@ -1,4 +1,4 @@
-import { isCustomLine, isGroup } from './model.js';
+import { isCustomLine, sellableItems } from './model.js';
 import { normalizeName, nameSuggestions } from './names.js';
 
 function newestFirst(orders) {
@@ -19,7 +19,7 @@ export function repeatLines(lines, menu) {
 		if (isCustomLine(line)) {
 			return [{ ...line }];
 		}
-		const item = menu.find(m => m.id === line.itemId && m.active && !isGroup(m));
+		const item = sellableItems(menu).find(m => m.id === line.itemId);
 		return item ? [{ itemId: item.id, name: item.name, price: item.price, qty: line.qty }] : [];
 	});
 }
