@@ -36,3 +36,8 @@ test('repeatLines keeps an other item with its own name and price', () => {
 	const custom = { itemId: 'custom-1', name: 'פיתה ריקה', price: 4, qty: 2 };
 	assert.deepEqual(repeatLines([custom], []), [custom]);
 });
+
+test('repeatLines skips group items', () => {
+	const menu = [{ id: 'd', name: 'פחית שתייה', kind: 'group', position: 0, active: true }];
+	assert.deepEqual(repeatLines([{ itemId: 'd', name: 'פחית שתייה', price: 10, qty: 2 }], menu), []);
+});
