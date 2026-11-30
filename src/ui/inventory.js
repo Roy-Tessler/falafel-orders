@@ -1,4 +1,4 @@
-import { STOCK_TYPE, stockOverview, stockHistory, stockEvent } from '../logic/stock.js';
+import { STOCK_TYPE, stockOverview, stockHistory, stockEvent, salesFor } from '../logic/stock.js';
 import { expenseTabs } from './expenseTabs.js';
 import { refreshStockBadge } from './stockBadge.js';
 import { unitsForm, settingsForm, historyList } from './stockActions.js';
@@ -31,11 +31,13 @@ function itemCard(row, data, actions) {
 	const { item } = row;
 	const { slot, open, close } = togglingSlot();
 	const addForm = (type, label) => () => unitsForm(type, label, units => actions.addEvent(item, type, units), close);
-	const history = () => historyList(stockHistory(item.id, data.events, data.orders), actions.deleteEvent);
+	const history = () => historyList(stockHistory(item.id, data.events, salesFor(item, data.orders)), actions.deleteEvent);
 	return h('div', { class: 'card stock-card' },
 		h('div', { class: 'row' },
 			item.image ? h('img', { class: 'menu-thumb', src: item.image, alt: '' }) : h('div', { class: 'menu-thumb empty' }),
-			h('strong', { class: 'grow' }, item.name),
+			h('div', { class: 'grow' },
+				h('strong', {}, item.name),
+				item.manualStock ? h('div', { class: 'muted' }, 'ספירה ידנית, הזמנות לא מורידות מהמלאי') : null),
 			levelView(row)),
 		h('div', { class: 'row stock-actions' },
 			h('button', { class: 'primary', onclick: () => actions.addEvent(item, STOCK_TYPE.DELIVERY, item.boxSize) }, '+ ארגז'),

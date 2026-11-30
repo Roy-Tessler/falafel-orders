@@ -53,6 +53,7 @@ function isValidMenuItem(item) {
 		&& isOptional(item.image, isValidImage)
 		&& isOptional(item.groupId, value => typeof value === 'string')
 		&& isOptional(item.tracked, value => typeof value === 'boolean')
+		&& isOptional(item.manualStock, value => typeof value === 'boolean')
 		&& isOptional(item.lowAt, isWholeNumber)
 		&& isOptional(item.boxSize, value => isWholeNumber(value) && value >= 1);
 }

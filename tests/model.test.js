@@ -187,6 +187,11 @@ test('upgradeMenu converts the drinks and tracks the active hot dog item', () =>
 	assert.equal(menu.find(i => i.id === 'a'), base[0]);
 });
 
+test('upgradeMenu tracks fries by hand, with a box of 5 and a low level of 5', () => {
+	const fries = { id: 'f', name: "צ'יפס", price: 15, position: 3, active: true };
+	assert.deepEqual(upgradeMenu([...base, fries], NEXT_IDS()).find(i => i.id === 'f'), { ...fries, tracked: true, lowAt: 5, boxSize: 5, manualStock: true });
+});
+
 test('upgradeMenu keeps a hot dog tracking choice that already exists', () => {
 	const off = { ...HOT_DOG, tracked: false, lowAt: 5, boxSize: 8 };
 	assert.equal(upgradeMenu([...base, off], NEXT_IDS()).find(i => i.id === 'h'), off);

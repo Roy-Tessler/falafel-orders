@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	STOCK_TYPE, stockEvent, validateStockUnits, stockLevel, trackedItems, isLow, stockOverview, lowCount, stockHistory,
+	STOCK_TYPE, stockEvent, validateStockUnits, stockLevel, trackedItems, isLow, stockOverview, lowCount, stockHistory, salesFor,
 } from '../src/logic/stock.js';
 
 const t = h => new Date(2026, 10, 30, h).toISOString();
@@ -53,6 +53,16 @@ test('stockOverview puts low items first and skips untracked and uncounted items
 	assert.deepEqual(trackedItems(menu).map(i => i.id), ['cola', 'sprite', 'fanta']);
 	assert.equal(isLow(menu[0], null), false);
 });
+test('orders do not reduce the stock of an item counted by hand', () => {
+	const fries = { id: 'cola', name: "צ'יפס", price: 15, position: 0, active: true, tracked: true, lowAt: 5, boxSize: 5, manualStock: true };
+	const events = [ev('count', 10, 10)];
+	const orders = [order(11, 4)];
+	assert.deepEqual(salesFor(fries, orders), []);
+	assert.deepEqual(salesFor({ ...fries, manualStock: undefined }, orders), orders);
+	assert.deepEqual(stockOverview([fries], events, orders).map(r => [r.level, r.low]), [[10, false]]);
+	assert.deepEqual(stockHistory(fries.id, events, salesFor(fries, orders)).map(r => r.kind), ['count']);
+});
+
 test('stockHistory lists events and sales per evening, newest first', () => {
 	const events = [ev('count', 30, 10), ev('delivery', 24, 20)];
 	const orders = [order(9, 9), order(18, 2), { ...order(19, 3), eveningDate: '2026-11-30' }];

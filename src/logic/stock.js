@@ -52,9 +52,13 @@ export function isLow(item, level) {
 	return level !== null && level <= item.lowAt;
 }
 
+export function salesFor(item, orders) {
+	return item.manualStock ? [] : orders;
+}
+
 export function stockOverview(menu, events, orders) {
 	const rows = trackedItems(menu).map(item => {
-		const level = stockLevel(item.id, events, orders);
+		const level = stockLevel(item.id, events, salesFor(item, orders));
 		return { item, level, low: isLow(item, level) };
 	});
 	return [...rows.filter(r => r.low), ...rows.filter(r => !r.low)];

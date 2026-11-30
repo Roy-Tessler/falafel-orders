@@ -22,7 +22,10 @@ export const DRINKS = Object.freeze([
 
 export const STOCK_DEFAULTS = Object.freeze({ lowAt: 12, boxSize: 24 });
 
-const TRACKED_BY_DEFAULT = Object.freeze(['נקניקיה בלחמניה']);
+const TRACKED_BY_DEFAULT = Object.freeze({
+	'נקניקיה בלחמניה': STOCK_DEFAULTS,
+	"צ'יפס": Object.freeze({ lowAt: 5, boxSize: 5, manualStock: true }),
+});
 
 export const BUNDLED_IMAGES = Object.freeze([...DEFAULT_MENU, ...DRINKS].map(item => item.image));
 
@@ -168,8 +171,9 @@ export function convertDrinkGroup(menu, newId) {
 }
 
 function trackByDefault(item) {
-	const untouched = !item.active || isGroup(item) || item.tracked !== undefined || !TRACKED_BY_DEFAULT.includes(item.name);
-	return untouched ? item : { ...item, tracked: true, ...STOCK_DEFAULTS };
+	const settings = Object.hasOwn(TRACKED_BY_DEFAULT, item.name) ? TRACKED_BY_DEFAULT[item.name] : null;
+	const untouched = !settings || !item.active || isGroup(item) || item.tracked !== undefined;
+	return untouched ? item : { ...item, tracked: true, ...settings };
 }
 
 export function upgradeMenu(menu, newId) {
