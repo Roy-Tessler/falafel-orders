@@ -1,5 +1,5 @@
 import { STOCK_TYPE, validateStockUnits } from '../logic/stock.js';
-import { h, formatTime, confirmPanel } from '../dom.js';
+import { h, formatTime, formatShortDate, confirmPanel } from '../dom.js';
 
 const KIND_LABELS = Object.freeze({ [STOCK_TYPE.COUNT]: 'ספירה', [STOCK_TYPE.DELIVERY]: 'הוספה', sold: 'נמכר' });
 const WHOLE_NUMBER = /^\d+$/;
@@ -67,8 +67,7 @@ export function settingsForm(item, onSave, onCancel) {
 
 function entryDate(entry) {
 	if (entry.kind === 'sold') {
-		const [, month, day] = entry.eveningDate.split('-').map(Number);
-		return `${day}.${month}`;
+		return formatShortDate(entry.eveningDate);
 	}
 	const at = new Date(entry.at);
 	return `${at.getDate()}.${at.getMonth() + 1} ${formatTime(entry.at)}`;
